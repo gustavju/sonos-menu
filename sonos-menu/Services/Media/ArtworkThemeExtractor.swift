@@ -4,7 +4,10 @@ import AppKit
 struct ArtworkThemeExtractor {
     
     private let sampleSize = 64
-    private let bucketSize = 8 // 32 buckets per channel
+    // Coarser buckets group visually similar shades together. Fine-grained
+    // buckets made detailed, colorful covers look like they had no dominant
+    // color and caused an unnecessary gray fallback.
+    private let bucketSize = 16 // 16 buckets per channel
     
     struct Bucket: Hashable {
         let r: Int
@@ -100,10 +103,7 @@ struct ArtworkThemeExtractor {
             buckets[bucket, default: 0] += 1
         }
         
-        guard
-            let winner = buckets.max(by: { $0.value < $1.value }),
-            winner.value > 20
-        else {
+        guard let winner = buckets.max(by: { $0.value < $1.value }) else {
             return SIMD3(0.45, 0.45, 0.45)
         }
         

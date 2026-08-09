@@ -85,12 +85,15 @@ struct ContentView: View {
     @MainActor
     private func loadArtworkTheme() async {
         
+        print("vibrant: ", viewModel.selectedGroupPlayback.artURL)
         guard let url = viewModel.selectedGroupPlayback.artURL else {
+            print("vibrant: in else")
             artworkTheme = .default
             return
         }
         
         let newTheme = await artworkService.theme(artworkURL: url)
+        print("vibrant: " + newTheme.vibrant.description)
         withAnimation(.easeInOut(duration: 0.8)) {
             artworkTheme = newTheme
         }
