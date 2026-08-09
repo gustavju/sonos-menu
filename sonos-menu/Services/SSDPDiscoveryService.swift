@@ -15,7 +15,11 @@ import Darwin.C
 /// is reported quickly instead of waiting for serial round-trips.
 @MainActor
 final class SSDPDiscoveryService: ObservableObject {
-    @Published private(set) var devices: [Device] = []
+    @Published private(set) var devices: [Device] = [] {
+        didSet {
+            SonosLaunchState.saveDevices(devices)
+        }
+    }
     @Published private(set) var isScanning = false
     @Published private(set) var lastError: String?
 
@@ -32,11 +36,12 @@ final class SSDPDiscoveryService: ObservableObject {
 
     var discoveredDevices: [Device] { devices }
 
-    init() {
+    init(initialDevices: [Device] = []) {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = descriptionTimeout
         configuration.timeoutIntervalForResource = descriptionTimeout
         self.session = URLSession(configuration: configuration)
+        self.devices = initialDevices
     }
 
     /// Runs a single SSDP discovery pass. Call again only when the user explicitly refreshes.
