@@ -21,6 +21,8 @@ struct ContentView: View {
         content
             .task(id: viewModel.selectedGroupPlayback.artURL) {
                 await loadArtworkTheme()
+            }
+            .task(id: viewModel.selectedGroupID) {
                 await viewModel.getFavorites()
             }
             .onAppear(perform: viewModel.onMenuAppear)
