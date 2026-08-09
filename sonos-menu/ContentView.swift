@@ -93,6 +93,7 @@ struct ContentView: View {
         }
         
         let newTheme = await artworkService.theme(artworkURL: url)
+        guard !Task.isCancelled else { return }
         print("vibrant: " + newTheme.vibrant.description)
         withAnimation(.easeInOut(duration: 0.8)) {
             artworkTheme = newTheme
