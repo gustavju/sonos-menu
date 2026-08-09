@@ -91,20 +91,13 @@ struct NowPlayingView<BottomContent: View>: View {
     @ViewBuilder
     private var artwork: some View {
         if let artURL = playback.artURL {
-            AsyncImage(url: artURL) { phase in
-                switch phase {
-                case .empty:
-                    placeholder
-                case .success(let image):
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                case .failure:
-                    placeholder
-                @unknown default:
-                    EmptyView()
-                }
+            CachedArtworkImage(url: artURL) { image in
+                image
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            } placeholder: {
+                placeholder
             }
         } else {
             placeholder
