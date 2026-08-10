@@ -41,6 +41,13 @@ struct FavoritesList: View {
             }
             .font(.caption)
             .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isExpanded.toggle()
+                }
+            }
         }
     }
 }
@@ -106,23 +113,13 @@ struct FavoriteTile: View {
     @ViewBuilder
     private var artworkContent: some View {
         if let artURL = favorite.albumArtURI {
-            AsyncImage(url: artURL) { phase in
-                switch phase {
-                case .empty:
-                    ProgressView()
-
-                case .success(let image):
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .clipShape(RoundedRectangle(cornerRadius: 7))
-
-                case .failure(let error):
-                    Text(error.localizedDescription)
-
-                @unknown default:
-                    EmptyView()
-                }
+            CachedArtworkImage(url: artURL) { image in
+                image
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .clipShape(RoundedRectangle(cornerRadius: 7))
+            } placeholder: {
+                ProgressView()
             }
         } else {
             placeholder

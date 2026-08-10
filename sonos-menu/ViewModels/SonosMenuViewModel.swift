@@ -56,6 +56,9 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
 
     init(repository: SonosRepository) {
         self.repository = repository
+        let selection = SonosLaunchState.loadSelection()
+        self.selectedHouseholdID = selection.householdID
+        self.selectedGroupID = selection.groupID
         self.repository.delegate = self
     }
 
@@ -86,23 +89,36 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
 
     func selectHousehold(_ household: Household?) {
         selectedHouseholdID = household?.id
-        selectedGroupID = nil
+        selectedGroupID = household?.groups.first?.id
+        persistSelection()
     }
 
     func selectGroup(_ group: SonosGroup?) {
         selectedGroupID = group?.id
+        selectedHouseholdID = group?.householdID
+        persistSelection()
     }
 
     // MARK: - SonosRepositoryDelegate
 
     func sonosRepository(_ repository: SonosRepository, didUpdateGroups groups: [SonosGroup]) {
-        guard selectedGroupID == nil else { return }
-
+        let selectedGroup = groups.first { $0.id == selectedGroupID }
         let playingGroups = groups.filter { $0.playback.transportState.isPlaying }
-        if playingGroups.count == 1, let onlyPlaying = playingGroups.first {
-            selectedHouseholdID = onlyPlaying.householdID
-            selectedGroupID = onlyPlaying.id
-        }
+        let fallbackGroup = groups.first { $0.householdID == selectedHouseholdID } ?? groups.first
+        let resolvedGroup = selectedGroup
+            ?? (playingGroups.count == 1 ? playingGroups.first : nil)
+            ?? fallbackGroup
+
+        selectedHouseholdID = resolvedGroup?.householdID
+        selectedGroupID = resolvedGroup?.id
+        persistSelection()
+    }
+
+    private func persistSelection() {
+        SonosLaunchState.saveSelection(
+            householdID: selectedHouseholdID,
+            groupID: selectedGroupID
+        )
     }
 
     // MARK: - Actions

@@ -8,6 +8,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var viewModel: SonosMenuViewModel
     @State private var artworkTheme: ArtworkTheme = .default
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     private let artworkService = ArtworkService()
     
@@ -21,6 +22,8 @@ struct ContentView: View {
         content
             .task(id: viewModel.selectedGroupPlayback.artURL) {
                 await loadArtworkTheme()
+            }
+            .task(id: viewModel.selectedGroupID) {
                 await viewModel.getFavorites()
             }
             .onAppear(perform: viewModel.onMenuAppear)
@@ -69,15 +72,28 @@ struct ContentView: View {
     
     @ViewBuilder
     private var background: some View {
-        RadialGradient(
-            colors: [
-                artworkTheme.vibrant.opacity(0.75),
-                artworkTheme.background
-            ],
-            center: .topLeading,
-            startRadius: 20,
-            endRadius: 450
-        )
+        ZStack {
+            LinearGradient(
+                colors: [
+                    artworkTheme.secondaryBackground,
+                    artworkTheme.background
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            RadialGradient(
+                colors: [
+                    artworkTheme.vibrant.opacity(0.28),
+                    .clear
+                ],
+                center: .topLeading,
+                startRadius: 0,
+                endRadius: 220
+            )
+
+            Color.black.opacity(0.12)
+        }
     }
     
     @MainActor
@@ -89,7 +105,12 @@ struct ContentView: View {
         }
         
         let newTheme = await artworkService.theme(artworkURL: url)
-        withAnimation(.easeInOut(duration: 0.8)) {
+        guard !Task.isCancelled else { return }
+        guard !reduceMotion else {
+            artworkTheme = newTheme
+            return
+        }
+        withAnimation(.easeInOut(duration: 0.5)) {
             artworkTheme = newTheme
         }
     }

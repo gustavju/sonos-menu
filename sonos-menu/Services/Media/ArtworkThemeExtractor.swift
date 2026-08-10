@@ -4,12 +4,29 @@ import AppKit
 struct ArtworkThemeExtractor {
     
     private let sampleSize = 64
-    private let bucketSize = 8 // 32 buckets per channel
+    // Coarser buckets group visually similar shades together. Fine-grained
+    // buckets made detailed, colorful covers look like they had no dominant
+    // color and caused an unnecessary gray fallback.
+    private let bucketSize = 16 // 16 buckets per channel
     
     struct Bucket: Hashable {
         let r: Int
         let g: Int
         let b: Int
+    }
+
+    private struct BucketStats {
+        var count = 0
+        var saturationTotal = 0.0
+        var valueTotal = 0.0
+
+        var score: Double {
+            // Logarithmic population weighting prevents a large, muted
+            // background from always beating a smaller but vivid cover color.
+            let averageSaturation = saturationTotal / Double(count)
+            let averageValue = valueTotal / Double(count)
+            return log(Double(count) + 1) * (0.35 + averageSaturation) * (0.6 + averageValue * 0.4)
+        }
     }
     
     func extract(from image: NSImage) -> ArtworkTheme {
@@ -75,7 +92,7 @@ struct ArtworkThemeExtractor {
     
     private func findVibrantColor(in pixels: [UInt8]) -> SIMD3<Double> {
         
-        var buckets: [Bucket: Int] = [:]
+        var buckets: [Bucket: BucketStats] = [:]
         
         for pixel in stride(from: 0, to: pixels.count, by: 4) {
             
@@ -97,14 +114,13 @@ struct ArtworkThemeExtractor {
                 b: Int(pixels[pixel + 2]) / bucketSize
             )
             
-            buckets[bucket, default: 0] += 1
+            buckets[bucket, default: BucketStats()].count += 1
+            buckets[bucket, default: BucketStats()].saturationTotal += hsv.s
+            buckets[bucket, default: BucketStats()].valueTotal += hsv.v
         }
         
-        guard
-            let winner = buckets.max(by: { $0.value < $1.value }),
-            winner.value > 20
-        else {
-            return SIMD3(0.45, 0.45, 0.45)
+        guard let winner = buckets.max(by: { $0.value.score < $1.value.score }) else {
+            return neutralColor(in: pixels)
         }
         
         let r = (Double(winner.key.r * bucketSize) + Double(bucketSize) / 2) / 255
@@ -115,6 +131,29 @@ struct ArtworkThemeExtractor {
             color: SIMD3(r, g, b),
             amount: 1.15
         )
+    }
+
+    private func neutralColor(in pixels: [UInt8]) -> SIMD3<Double> {
+        var luminanceTotal = 0.0
+        var alphaTotal = 0.0
+
+        for pixel in stride(from: 0, to: pixels.count, by: 4) {
+            let alpha = Double(pixels[pixel + 3]) / 255
+            guard alpha > 0.05 else { continue }
+
+            let r = Double(pixels[pixel]) / 255
+            let g = Double(pixels[pixel + 1]) / 255
+            let b = Double(pixels[pixel + 2]) / 255
+            luminanceTotal += (0.299 * r + 0.587 * g + 0.114 * b) * alpha
+            alphaTotal += alpha
+        }
+
+        guard alphaTotal > 0 else {
+            return SIMD3(0.45, 0.45, 0.45)
+        }
+
+        let luminance = luminanceTotal / alphaTotal
+        return SIMD3(repeating: luminance)
     }
     
     // MARK: - Theme generation

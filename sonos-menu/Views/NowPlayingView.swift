@@ -14,7 +14,7 @@ struct NowPlayingView<BottomContent: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            artwork
+            artworkCard
                 .frame(width: contentHeight, height: contentHeight)
 
             VStack(alignment: .leading, spacing: 10) {
@@ -91,24 +91,38 @@ struct NowPlayingView<BottomContent: View>: View {
     @ViewBuilder
     private var artwork: some View {
         if let artURL = playback.artURL {
-            AsyncImage(url: artURL) { phase in
-                switch phase {
-                case .empty:
-                    placeholder
-                case .success(let image):
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                case .failure:
-                    placeholder
-                @unknown default:
-                    EmptyView()
-                }
+            CachedArtworkImage(url: artURL) { image in
+                image
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            } placeholder: {
+                placeholder
             }
         } else {
             placeholder
         }
+    }
+
+    private var artworkCard: some View {
+        artwork
+            .padding(3)
+            .background {
+                RoundedRectangle(cornerRadius: 9)
+                    .fill(.white.opacity(0.08))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 9)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.24), .white.opacity(0.05)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+            }
+            .shadow(color: .black.opacity(0.32), radius: 8, y: 3)
     }
 
     private var placeholder: some View {
