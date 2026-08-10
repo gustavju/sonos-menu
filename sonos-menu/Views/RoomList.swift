@@ -11,7 +11,6 @@ struct RoomList: View {
     let onVolumeChange: (Double, Room) -> Void
     let onToggleMute: (Room) -> Void
     let onToggleMembership: (Room) -> Void
-    @State private var isExpanded: Bool = false
     
     private let rowHeight: CGFloat = 44
     private let spacing: CGFloat = 4
@@ -26,7 +25,11 @@ struct RoomList: View {
     }
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Rooms")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ForEach(rooms.sorted { $0.name < $1.name }) { room in
@@ -45,17 +48,6 @@ struct RoomList: View {
                 .safeAreaPadding(.trailing)
             }
             .frame(height: min(contentHeight, maxHeight))
-        } label: {
-            Text("Rooms")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        isExpanded.toggle()
-                    }
-                }
         }
     }
 }

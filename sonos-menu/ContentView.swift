@@ -6,8 +6,18 @@
 import SwiftUI
 
 struct ContentView: View {
+    private enum NavigationSection: String, CaseIterable, Identifiable {
+        case speakers = "Speakers"
+        case queue = "Queue"
+        case browse = "Browse"
+
+        var id: Self { self }
+    }
+
     @State private var viewModel: SonosMenuViewModel
     @State private var artworkTheme: ArtworkTheme = .default
+    @State private var selectedSection: NavigationSection = .speakers
+    @Namespace private var navigationIndicator
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     private let artworkService = ArtworkService()
@@ -51,13 +61,8 @@ struct ContentView: View {
                     
                     headerSection
                     Divider()
-                    groupListSection
-                    Divider()
-                    roomListSection
-                    FavoritesList(
-                        favorites: viewModel.allFavorites,
-                        onSelect: viewModel.playFavorite
-                    )
+                    navigation
+                    navigationContent
                     footerStatus
                 }
                 .padding()
@@ -118,18 +123,103 @@ struct ContentView: View {
     
     @ViewBuilder
     private var headerSection: some View {
-        NowPlayingView(playback: viewModel.selectedGroupPlayback) {
-            PlaybackControls(
-                isPlaying: viewModel.selectedGroupPlayback.transportState.isPlaying,
-                shuffle: viewModel.selectedGroupPlayback.shuffle,
-                repeat: viewModel.selectedGroupPlayback.repeat,
-                onPrevious: viewModel.previousTrack,
-                onToggle: viewModel.togglePlayPause,
-                onNext: viewModel.nextTrack,
-                onToggleShuffle: viewModel.toggleShuffle,
-                onCycleRepeat: viewModel.cycleRepeat
-            )
-            .frame(maxWidth: .infinity, alignment: .center)
+        VStack(spacing: 10) {
+            NowPlayingView(playback: viewModel.selectedGroupPlayback) {
+                PlaybackControls(
+                    isPlaying: viewModel.selectedGroupPlayback.transportState.isPlaying,
+                    shuffle: viewModel.selectedGroupPlayback.shuffle,
+                    repeat: viewModel.selectedGroupPlayback.repeat,
+                    onPrevious: viewModel.previousTrack,
+                    onToggle: viewModel.togglePlayPause,
+                    onNext: viewModel.nextTrack,
+                    onToggleShuffle: viewModel.toggleShuffle,
+                    onCycleRepeat: viewModel.cycleRepeat
+                )
+                .frame(maxWidth: .infinity, alignment: .center)
+            }
+
+            if let group = viewModel.selectedGroup {
+                GroupVolumeSlider(
+                    volume: group.volume,
+                    isEnabled: true,
+                    onEditingFinished: { viewModel.setGroupVolume($0, for: group) }
+                )
+            }
+        }
+    }
+
+    private var navigation: some View {
+        HStack(spacing: 0) {
+            ForEach(NavigationSection.allCases) { section in
+                let isSelected = selectedSection == section
+
+                Button {
+                    selectNavigationSection(section)
+                } label: {
+                    VStack(spacing: 6) {
+                        Text(section.rawValue)
+                            .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? artworkTheme.foreground : .secondary)
+                            .frame(maxWidth: .infinity)
+
+                        ZStack {
+                            if isSelected {
+                                Capsule()
+                                    .fill(artworkTheme.vibrant)
+                                    .frame(width: 42, height: 3)
+                                    .matchedGeometryEffect(
+                                        id: "navigationIndicator",
+                                        in: navigationIndicator
+                                    )
+                            } else {
+                                Color.clear
+                                    .frame(height: 3)
+                            }
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(section.rawValue)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityLabel("Navigation")
+    }
+
+    @ViewBuilder
+    private var navigationContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            switch selectedSection {
+            case .speakers:
+                groupListSection
+                Divider()
+                roomListSection
+            case .queue:
+                queuePlaceholder
+            case .browse:
+                FavoritesList(
+                    favorites: viewModel.allFavorites,
+                    onSelect: viewModel.playFavorite
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .id(selectedSection)
+        .transition(.opacity)
+    }
+
+    private func selectNavigationSection(_ section: NavigationSection) {
+        guard selectedSection != section else { return }
+
+        if reduceMotion {
+            selectedSection = section
+        } else {
+            withAnimation(.easeInOut(duration: 0.22)) {
+                selectedSection = section
+            }
         }
     }
     
@@ -138,8 +228,7 @@ struct ContentView: View {
         GroupList(
             groups: viewModel.selectedHousehold?.groups ?? [],
             selectedGroupID: viewModel.selectedGroupID,
-            onSelect: viewModel.selectGroup,
-            onVolumeChange: viewModel.setGroupVolume
+            onSelect: viewModel.selectGroup
         )
     }
     
@@ -152,6 +241,16 @@ struct ContentView: View {
             onToggleMute: viewModel.toggleMute,
             onToggleMembership: viewModel.toggleRoomMembership
         )
+    }
+
+    private var queuePlaceholder: some View {
+        ContentUnavailableView {
+            Label("Queue", systemImage: "text.line.first.and.arrowtriangle.forward")
+        } description: {
+            Text("Queue management will appear here.")
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 74)
     }
     
     @ViewBuilder

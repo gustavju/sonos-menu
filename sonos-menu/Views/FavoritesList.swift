@@ -9,10 +9,25 @@ internal import System
 struct FavoritesList: View {
     let favorites: [DIDLItem]
     let onSelect: (DIDLItem) -> Void
-    @State private var isExpanded: Bool = true
+
+    private let tileHeight: CGFloat = 68
+    private let gridSpacing: CGFloat = 8
+
+    private var gridHeight: CGFloat {
+        let rowCount = CGFloat((favorites.count + 1) / 2)
+        return rowCount * tileHeight + max(rowCount - 1, 0) * gridSpacing
+    }
     
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Favorites")
+                Spacer()
+                Text("\(favorites.count)")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+
             if !favorites.isEmpty {
                 ScrollView {
                     LazyVGrid(
@@ -30,23 +45,8 @@ struct FavoritesList: View {
                         }
                     }
                 }
-                .frame(maxHeight: 190)
+                .frame(height: min(gridHeight, 190))
                 Divider()
-            }
-        } label: {
-            HStack {
-                Text("Favorites")
-                Spacer()
-                Text("\(favorites.count)")
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isExpanded.toggle()
-                }
             }
         }
     }
