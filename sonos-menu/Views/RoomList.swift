@@ -29,7 +29,7 @@ struct RoomList: View {
         DisclosureGroup(isExpanded: $isExpanded) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
-                    ForEach(rooms.sorted(by: ) { $0.name > $1.name }) { room in
+                    ForEach(rooms.sorted { $0.name < $1.name }) { room in
                         RoomVolumeRow(
                             room: room,
                             isMember: isMember(room),
@@ -49,6 +49,13 @@ struct RoomList: View {
             Text("Rooms")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isExpanded.toggle()
+                    }
+                }
         }
     }
 }
