@@ -290,6 +290,19 @@ actor SonosController: SonosControlling {
         _ = try await post(body: body, to: device, service: .renderingControl)
     }
 
+    func setMute(_ muted: Bool, on device: Device) async throws {
+        let body = soapEnvelope(
+            service: .renderingControl,
+            action: "SetMute",
+            args: [
+                "InstanceID": "0",
+                "Channel": "Master",
+                "DesiredMute": muted ? "1" : "0"
+            ]
+        )
+        _ = try await post(body: body, to: device, service: .renderingControl)
+    }
+
     func setGroupVolume(_ volume: Int, on device: Device, groupID: String) async throws {
         let body = soapEnvelope(
             service: .groupRenderingControl,
@@ -388,6 +401,23 @@ actor SonosController: SonosControlling {
             throw SonosError.parseFailed
         }
         return value
+    }
+
+    func getMute(on device: Device) async throws -> Bool {
+        let body = soapEnvelope(
+            service: .renderingControl,
+            action: "GetMute",
+            args: [
+                "InstanceID": "0",
+                "Channel": "Master"
+            ]
+        )
+        let data = try await post(body: body, to: device, service: .renderingControl)
+        guard let xml = try? XMLDocument(data: data, options: []),
+              let value = (try? xml.nodes(forXPath: "//CurrentMute"))?.first?.stringValue else {
+            throw SonosError.parseFailed
+        }
+        return value == "1"
     }
 
     private func parseVolumeResponse(_ text: String) -> Int? {

@@ -139,7 +139,7 @@ struct ContentView: View {
             groups: viewModel.selectedHousehold?.groups ?? [],
             selectedGroupID: viewModel.selectedGroupID,
             onSelect: viewModel.selectGroup,
-            onVolumeChange: { volume, _ in viewModel.setGroupVolume(volume) }
+            onVolumeChange: viewModel.setGroupVolume
         )
     }
     

@@ -165,8 +165,7 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
         repository.previousTrack(for: group)
     }
 
-    func setGroupVolume(_ volume: Double) {
-        guard let group = selectedGroup else { return }
+    func setGroupVolume(_ volume: Double, for group: SonosGroup) {
         repository.setGroupVolume(Int(volume), for: group)
     }
 

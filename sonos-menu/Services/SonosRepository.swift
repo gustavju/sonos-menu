@@ -261,6 +261,7 @@ final class SonosRepository {
 
         async let playbackResponses = fetchPlayback(for: topology)
         async let volumes = fetchVolumes(for: topology)
+        async let mutes = fetchMutes(for: topology)
         async let groupVolumes = fetchGroupVolumes(for: topology)
 
         let households = HouseholdMapper.map(
@@ -268,7 +269,7 @@ final class SonosRepository {
             devices: await store.allDevices(),
             playbackResponses: await playbackResponses,
             volumes: await volumes,
-            mutes: [:],
+            mutes: await mutes,
             groupVolumes: await groupVolumes
         )
 
@@ -373,6 +374,26 @@ final class SonosRepository {
             var results: [String: Int] = [:]
             for await result in group {
                 if let (memberID, volume) = result { results[memberID] = volume }
+            }
+            return results
+        }
+    }
+
+    nonisolated private func fetchMutes(for topology: ZoneGroupTopology) async -> [String: Bool] {
+        await withTaskGroup(of: (String, Bool)?.self) { group in
+            let memberIDs = Set(topology.groups.flatMap(\.memberIDs))
+            for memberID in memberIDs {
+                guard let device = await store.device(for: memberID) else { continue }
+                group.addTask { [weak self] in
+                    guard let self,
+                          let muted = try? await self.controller.getMute(on: device) else { return nil }
+                    return (memberID, muted)
+                }
+            }
+
+            var results: [String: Bool] = [:]
+            for await result in group {
+                if let (memberID, muted) = result { results[memberID] = muted }
             }
             return results
         }
@@ -547,14 +568,11 @@ final class SonosRepository {
     }
 
     func toggleMute(_ muted: Bool, for room: Room) {
-        // Sonos doesn't expose a simple SetMute on a RenderingControl instance for the master
-        // channel in the same straightforward way as SetVolume across all devices. We model it
-        // as volume 0 / restore for now until a dedicated SetMute implementation is added.
         Task.detached(priority: .userInitiated) { [weak self] in
             guard let self,
                   let device = await self.store.device(for: room.deviceID) else { return }
             do {
-                try await self.controller.setVolume(muted ? 0 : max(room.volume, 10), on: device)
+                try await self.controller.setMute(muted, on: device)
                 await self.refresh()
             } catch {
                 await MainActor.run { [weak self] in
