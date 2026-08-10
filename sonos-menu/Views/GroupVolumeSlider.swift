@@ -8,6 +8,7 @@ import SwiftUI
 struct GroupVolumeSlider: View {
     let volume: Int
     let isEnabled: Bool
+    let accentColor: Color
     let onEditingFinished: (Double) -> Void
 
     @State private var localVolume: Double = 0
@@ -27,6 +28,7 @@ struct GroupVolumeSlider: View {
                     }
                 }
             )
+            .tint(accentColor)
 
             Text("\(Int(localVolume))")
                 .font(.caption)
@@ -42,6 +44,10 @@ struct GroupVolumeSlider: View {
 }
 
 #Preview {
-    GroupVolumeSlider(volume: 42, isEnabled: true) { _ in }
+    GroupVolumeSlider(
+        volume: 42,
+        isEnabled: true,
+        accentColor: ArtworkTheme.default.vibrant
+    ) { _ in }
         .padding()
 }

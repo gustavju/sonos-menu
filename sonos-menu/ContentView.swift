@@ -46,7 +46,10 @@ struct ContentView: View {
         ZStack {
 
             if viewModel.allHouseholdRooms.isEmpty {
-                DiscoveryLoadingView(status: "Checking between the cushions...")
+                DiscoveryLoadingView(
+                    status: "Checking between the cushions...",
+                    accentColor: artworkTheme.vibrant
+                )
                     .frame(width: 320, height: 320)
             }
 
@@ -60,7 +63,6 @@ struct ContentView: View {
                     )
                     
                     headerSection
-                    Divider()
                     navigation
                     navigationContent
                     footerStatus
@@ -124,11 +126,15 @@ struct ContentView: View {
     @ViewBuilder
     private var headerSection: some View {
         VStack(spacing: 10) {
-            NowPlayingView(playback: viewModel.selectedGroupPlayback) {
+            NowPlayingView(
+                playback: viewModel.selectedGroupPlayback,
+                accentColor: artworkTheme.vibrant
+            ) {
                 PlaybackControls(
                     isPlaying: viewModel.selectedGroupPlayback.transportState.isPlaying,
                     shuffle: viewModel.selectedGroupPlayback.shuffle,
                     repeat: viewModel.selectedGroupPlayback.repeat,
+                    accentColor: artworkTheme.vibrant,
                     onPrevious: viewModel.previousTrack,
                     onToggle: viewModel.togglePlayPause,
                     onNext: viewModel.nextTrack,
@@ -142,6 +148,7 @@ struct ContentView: View {
                 GroupVolumeSlider(
                     volume: group.volume,
                     isEnabled: true,
+                    accentColor: artworkTheme.vibrant,
                     onEditingFinished: { viewModel.setGroupVolume($0, for: group) }
                 )
             }
@@ -195,7 +202,6 @@ struct ContentView: View {
             switch selectedSection {
             case .speakers:
                 groupListSection
-                Divider()
                 roomListSection
             case .queue:
                 queuePlaceholder
@@ -228,6 +234,7 @@ struct ContentView: View {
         GroupList(
             groups: viewModel.selectedHousehold?.groups ?? [],
             selectedGroupID: viewModel.selectedGroupID,
+            accentColor: artworkTheme.vibrant,
             onSelect: viewModel.selectGroup
         )
     }
@@ -236,6 +243,7 @@ struct ContentView: View {
     private var roomListSection: some View {
         RoomList(
             rooms: viewModel.allHouseholdRooms,
+            accentColor: artworkTheme.vibrant,
             isMember: viewModel.isRoomInSelectedGroup,
             onVolumeChange: viewModel.setRoomVolumeDebounced,
             onToggleMute: viewModel.toggleMute,
@@ -250,35 +258,24 @@ struct ContentView: View {
             Text("Queue management will appear here.")
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 74)
+        .frame(height: 120)
     }
     
     @ViewBuilder
     private var footerStatus: some View {
-        HStack {
-            if viewModel.isScanning {
-                ProgressView()
-                    .controlSize(.small)
-                Text("Scanning…")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            } else if viewModel.households.isEmpty {
-                Text("No devices found")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                Button("Scan") {
-                    viewModel.scanForDevices()
-                }
-                .font(.caption2)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-            } else {
-                Text("\(viewModel.households.flatMap(\.groups).count) group\(viewModel.households.flatMap(\.groups).count == 1 ? "" : "s")")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                
+        ZStack {
+            HStack {
+                footerStatusLabel
                 Spacer()
-                
+
+                Button(action: viewModel.quitApp) {
+                    Image(systemName: "power")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .buttonStyle(.plain)
+            }
+
+            if !viewModel.isScanning {
                 Button("Scan") {
                     viewModel.scanForDevices()
                 }
@@ -286,15 +283,29 @@ struct ContentView: View {
                 .buttonStyle(.borderless)
                 .controlSize(.small)
             }
-            
-            Spacer()
-            
-            Button(action: viewModel.quitApp) {
-                Image(systemName: "power")
-                    .font(.system(size: 12, weight: .medium))
-            }
-            .buttonStyle(.plain)
         }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var footerStatusLabel: some View {
+        Group {
+            if viewModel.isScanning {
+                HStack(spacing: 5) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(artworkTheme.vibrant)
+                    Text("Scanning…")
+                }
+            } else if let error = viewModel.lastError, !error.isEmpty {
+                Text(error)
+                    .lineLimit(1)
+            } else {
+                Text("Connected")
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
     }
 }
 

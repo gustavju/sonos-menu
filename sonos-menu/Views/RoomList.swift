@@ -7,6 +7,7 @@ import SwiftUI
 
 struct RoomList: View {
     let rooms: [Room]
+    let accentColor: Color
     let isMember: (Room) -> Bool
     let onVolumeChange: (Double, Room) -> Void
     let onToggleMute: (Room) -> Void
@@ -36,6 +37,7 @@ struct RoomList: View {
                         RoomVolumeRow(
                             room: room,
                             isMember: isMember(room),
+                            accentColor: accentColor,
                             volume: Binding(
                                 get: { Double(room.volume) },
                                 set: { onVolumeChange($0, room) }
@@ -45,7 +47,7 @@ struct RoomList: View {
                         )
                     }
                 }
-                .safeAreaPadding(.trailing)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(height: min(contentHeight, maxHeight))
         }
@@ -55,6 +57,7 @@ struct RoomList: View {
 struct RoomVolumeRow: View {
     let room: Room
     let isMember: Bool
+    let accentColor: Color
     @Binding var volume: Double
     let onToggleMute: () -> Void
     let onToggleMembership: () -> Void
@@ -70,10 +73,12 @@ struct RoomVolumeRow: View {
             HStack {
                 Button(action: onToggleMembership) {
                     HStack(spacing: 4) {
-                        Image(systemName: isMember ? "checkmark.square.fill" : "square")
-                            .foregroundStyle(isMember ? Color.accentColor : .secondary)
+                        Image(systemName: isMember ? "checkmark.circle.fill" : "circle")
+                            .font(.subheadline)
+                            .foregroundStyle(isMember ? accentColor.opacity(0.85) : .secondary.opacity(0.55))
                         Text(room.name)
-                            .font(.system(size: 13))
+                            .font(.system(size: 13, weight: isMember ? .medium : .regular))
+                            .foregroundStyle(isMember ? .primary : .secondary)
                     }
                 }
                 .buttonStyle(.plain)
@@ -82,15 +87,16 @@ struct RoomVolumeRow: View {
                 if isMember && room.isCoordinator {
                     Text("coordinator")
                         .font(.caption2)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(accentColor)
                 }
 
                 Spacer()
 
                 Button(action: onToggleMute) {
                     Image(systemName: room.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary.opacity(0.7))
+                        .frame(width: 20)
                 }
                 .buttonStyle(.plain)
             }
@@ -98,6 +104,7 @@ struct RoomVolumeRow: View {
             HStack {
                 Slider(value: $volume, in: 0...100)
                     .disabled(!isMember)
+                    .tint(accentColor)
 
                 Text("\(Int(volume))")
                     .font(.caption)
@@ -106,6 +113,7 @@ struct RoomVolumeRow: View {
             }
         }
         .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -116,6 +124,7 @@ struct RoomVolumeRow: View {
             Room(id: "r2", name: "Kitchen", deviceID: "d2", groupID: "g2", householdID: "hh1", volume: 20),
             Room(id: "r3", name: "Bedroom", deviceID: "d3", groupID: "g3", householdID: "hh1", volume: 15)
         ],
+        accentColor: ArtworkTheme.default.vibrant,
         isMember: { $0.id == "r1" || $0.id == "r2" },
         onVolumeChange: { _, _ in },
         onToggleMute: { _ in },

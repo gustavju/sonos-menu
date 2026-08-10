@@ -20,13 +20,9 @@ struct FavoritesList: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Favorites")
-                Spacer()
-                Text("\(favorites.count)")
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            Text("Favorites")
+                .font(.caption)
+                .foregroundStyle(.secondary)
 
             if !favorites.isEmpty {
                 ScrollView {

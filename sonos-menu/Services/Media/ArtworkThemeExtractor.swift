@@ -159,23 +159,28 @@ struct ArtworkThemeExtractor {
     // MARK: - Theme generation
     
     private func buildTheme(from vibrantRGB: SIMD3<Double>) -> ArtworkTheme {
-        
+        let accentRGB = normalizedAccent(vibrantRGB)
+
         let vibrant = Color(
-            red: vibrantRGB.x,
-            green: vibrantRGB.y,
-            blue: vibrantRGB.z
+            red: accentRGB.x,
+            green: accentRGB.y,
+            blue: accentRGB.z
         )
         
         let background = shade(vibrantRGB, factor: 0.20)
         
         let secondaryBackground = shade(vibrantRGB, factor: 0.32)
         
-        let luma =
+        let sourceLuma =
         0.299 * vibrantRGB.x +
         0.587 * vibrantRGB.y +
         0.114 * vibrantRGB.z
         
-        let foreground: Color = luma > 0.55 ? .black : .white
+        // The popover renders a much darker shade of the sampled artwork color.
+        // Choose foreground contrast against that displayed background, not the
+        // original (often bright) album artwork.
+        let backgroundLuma = sourceLuma * 0.20
+        let foreground: Color = backgroundLuma > 0.55 ? .black : .white
         
         return ArtworkTheme(
             vibrant: vibrant,
@@ -217,6 +222,16 @@ struct ArtworkThemeExtractor {
             s: hsv.s,
             v: hsv.v
         )
+    }
+
+    /// Keeps controls visible when a cover's dominant hue is very dark. The
+    /// background still uses the unmodified sampled color, so the accent stays
+    /// visually tied to the artwork without disappearing into the popover.
+    private func normalizedAccent(_ color: SIMD3<Double>) -> SIMD3<Double> {
+        var hsv = rgbToHSV(r: color.x, g: color.y, b: color.z)
+        hsv.s = max(hsv.s, 0.45)
+        hsv.v = max(hsv.v, 0.68)
+        return hsvToRGB(h: hsv.h, s: hsv.s, v: hsv.v)
     }
     
     private func rgbToHSV(

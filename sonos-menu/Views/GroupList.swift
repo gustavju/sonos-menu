@@ -8,6 +8,7 @@ import SwiftUI
 struct GroupList: View {
     let groups: [SonosGroup]
     let selectedGroupID: String?
+    let accentColor: Color
     let onSelect: (SonosGroup) -> Void
     
     private let rowHeight: CGFloat = 34
@@ -34,6 +35,7 @@ struct GroupList: View {
                         GroupRow(
                             group: group,
                             isSelected: group.id == selectedGroupID,
+                            accentColor: accentColor,
                             onTap: { onSelect(group) }
                         )
                     }
@@ -48,17 +50,19 @@ struct GroupList: View {
 struct GroupRow: View {
     let group: SonosGroup
     let isSelected: Bool
+    let accentColor: Color
     let onTap: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                    .font(.subheadline)
+                    .foregroundStyle(isSelected ? accentColor : .secondary.opacity(0.65))
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(group.displayName)
-                        .font(.system(size: 13))
+                        .font(.system(size: 13, weight: isSelected ? .medium : .regular))
 
                     Text("\(group.memberCount) room\(group.memberCount == 1 ? "" : "s")")
                         .font(.caption2)
@@ -86,6 +90,7 @@ struct GroupRow: View {
             )
         ],
         selectedGroupID: "group-1",
+        accentColor: ArtworkTheme.default.vibrant,
         onSelect: { _ in }
     )
     .padding()
