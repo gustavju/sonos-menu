@@ -163,6 +163,15 @@ actor SonosController: SonosControlling {
         try await play(on: device)
     }
 
+    func clearQueue(on device: Device) async throws {
+        let body = soapEnvelope(
+            service: .avTransport,
+            action: "RemoveAllTracksFromQueue",
+            args: ["InstanceID": "0"]
+        )
+        _ = try await post(body: body, to: device, service: .avTransport)
+    }
+
     func setPlayMode(shuffle: ShuffleMode, repeat repeatMode: RepeatMode, on device: Device) async throws {
         let body = soapEnvelope(
             service: .avTransport,
@@ -175,13 +184,17 @@ actor SonosController: SonosControlling {
         _ = try await post(body: body, to: device, service: .avTransport)
     }
 
-    /// Adds a Sonos favorite to the group's queue and begins playback there.
+    /// Replaces the group's queue with a Sonos favorite and begins playback.
     ///
     /// Sonos service containers (such as Spotify albums and playlists) reject
     /// `SetAVTransportURI` with UPnP error 714. They must be added to the
     /// coordinator's queue instead.
     func playFavorite(_ favorite: DIDLItem, on device: Device) async throws {
         let metadata = favorite.resourceMetadata ?? favoriteMetadata(for: favorite)
+
+        // Favorites represent queueable containers (albums, playlists, etc.).
+        // Starting one is a replace operation, not an append operation.
+        try await clearQueue(on: device)
 
         let addResponse = try await post(
             body: soapEnvelope(

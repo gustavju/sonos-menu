@@ -9,6 +9,8 @@ struct QueueList: View {
     let items: [DIDLItem]
     let currentPosition: Int?
     let onSelect: (Int) -> Void
+    let onClear: () -> Void
+    @State private var isShowingClearConfirmation = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -18,9 +20,31 @@ struct QueueList: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 if !items.isEmpty {
-                    Text("\(items.count) tracks")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                    if isShowingClearConfirmation {
+                        Text("Clear all tracks?")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Button("Cancel") {
+                            isShowingClearConfirmation = false
+                        }
+                        .buttonStyle(.borderless)
+                        .controlSize(.small)
+                        Button("Clear", role: .destructive) {
+                            isShowingClearConfirmation = false
+                            onClear()
+                        }
+                        .buttonStyle(.borderless)
+                        .controlSize(.small)
+                    } else {
+                        Text("\(items.count) tracks")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                        Button("Clear") {
+                            isShowingClearConfirmation = true
+                        }
+                        .buttonStyle(.borderless)
+                        .controlSize(.small)
+                    }
                 }
             }
 
@@ -49,12 +73,6 @@ struct QueueList: View {
                     }
                     .frame(height: 190)
                     .onAppear {
-                        scrollToCurrentTrack(using: proxy)
-                    }
-                    .onChange(of: currentPosition) { _ in
-                        scrollToCurrentTrack(using: proxy)
-                    }
-                    .onChange(of: items) { _ in
                         scrollToCurrentTrack(using: proxy)
                     }
                 }
@@ -122,7 +140,8 @@ private struct QueueRow: View {
             DIDLItem(id: "2", parentId: "Q:0", title: "Second Track", classType: "object.item.audioItem.musicTrack", uri: "", albumArtURI: nil, creator: "Artist")
         ],
         currentPosition: 1,
-        onSelect: { _ in }
+        onSelect: { _ in },
+        onClear: {}
     )
     .padding()
 }

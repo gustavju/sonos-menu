@@ -210,8 +210,9 @@ struct ContentView: View {
             case .queue:
                 QueueList(
                     items: viewModel.queue,
-                    currentPosition: viewModel.selectedGroupPlayback.queuePosition,
-                    onSelect: viewModel.playQueueTrack
+                    currentPosition: viewModel.displayedQueuePosition,
+                    onSelect: viewModel.playQueueTrack,
+                    onClear: viewModel.clearQueue
                 )
             case .browse:
                 FavoritesList(
