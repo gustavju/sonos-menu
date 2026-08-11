@@ -544,6 +544,32 @@ final class SonosRepository {
         }
     }
 
+    func playQueueTrack(at position: Int, for group: SonosGroup) {
+        guard position > 0 else { return }
+
+        trackChangeRequestID += 1
+        let requestID = trackChangeRequestID
+
+        Task.detached(priority: .userInitiated) { [weak self] in
+            guard let self,
+                  let device = await self.store.commandDevice(forGroupID: group.id) else { return }
+            do {
+                try await self.controller.playQueueTrack(at: position, on: device)
+            } catch {
+                await MainActor.run { [weak self] in
+                    self?.snapshot.lastError = error.localizedDescription
+                }
+                return
+            }
+
+            await self.fetchPlaybackAfterTrackChange(
+                on: device,
+                groupID: group.id,
+                requestID: requestID
+            )
+        }
+    }
+
     private func fetchPlaybackAfterTrackChange(
         on device: Device,
         groupID: String,

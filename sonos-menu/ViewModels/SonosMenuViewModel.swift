@@ -147,6 +147,11 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
         repository.playFavorite(favorite, on: group)
     }
 
+    func playQueueTrack(at position: Int) {
+        guard let group = selectedGroup else { return }
+        repository.playQueueTrack(at: position, for: group)
+    }
+
     func toggleShuffle() {
         guard let group = selectedGroup else { return }
         let shuffle: ShuffleMode = group.playback.shuffle == .on ? .off : .on

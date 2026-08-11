@@ -132,6 +132,37 @@ actor SonosController: SonosControlling {
         _ = try await post(body: body, to: device, service: .avTransport)
     }
 
+    /// Moves playback to a one-based queue position and starts that track.
+    func playQueueTrack(at position: Int, on device: Device) async throws {
+        guard position > 0 else { throw SonosError.badResponse }
+
+        _ = try await post(
+            body: soapEnvelope(
+                service: .avTransport,
+                action: "SetAVTransportURI",
+                args: [
+                    "InstanceID": "0",
+                    "CurrentURI": "x-rincon-queue:\(device.id)#0",
+                    "CurrentURIMetaData": ""
+                ]
+            ),
+            to: device,
+            service: .avTransport
+        )
+
+        let body = soapEnvelope(
+            service: .avTransport,
+            action: "Seek",
+            args: [
+                "InstanceID": "0",
+                "Unit": "TRACK_NR",
+                "Target": String(position)
+            ]
+        )
+        _ = try await post(body: body, to: device, service: .avTransport)
+        try await play(on: device)
+    }
+
     func setPlayMode(shuffle: ShuffleMode, repeat repeatMode: RepeatMode, on device: Device) async throws {
         let body = soapEnvelope(
             service: .avTransport,

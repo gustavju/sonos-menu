@@ -8,6 +8,7 @@ import SwiftUI
 struct QueueList: View {
     let items: [DIDLItem]
     let currentPosition: Int?
+    let onSelect: (Int) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -39,7 +40,8 @@ struct QueueList: View {
                                 QueueRow(
                                     index: index + 1,
                                     item: item,
-                                    isCurrent: currentPosition == index + 1
+                                    isCurrent: currentPosition == index + 1,
+                                    onSelect: onSelect
                                 )
                                 .id(item.id)
                             }
@@ -71,39 +73,45 @@ private struct QueueRow: View {
     let index: Int
     let item: DIDLItem
     let isCurrent: Bool
+    let onSelect: (Int) -> Void
 
     var body: some View {
-        HStack(spacing: 9) {
-            Text("\(index)")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(isCurrent ? .primary : .secondary)
-                .frame(width: 20, alignment: .trailing)
+        Button {
+            onSelect(index)
+        } label: {
+            HStack(spacing: 9) {
+                Text("\(index)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(isCurrent ? .primary : .secondary)
+                    .frame(width: 20, alignment: .trailing)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title.isEmpty ? "Untitled track" : item.title)
-                    .font(.subheadline.weight(isCurrent ? .semibold : .regular))
-                    .lineLimit(1)
-                if let creator = item.creator, !creator.isEmpty {
-                    Text(creator)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title.isEmpty ? "Untitled track" : item.title)
+                        .font(.subheadline.weight(isCurrent ? .semibold : .regular))
                         .lineLimit(1)
+                    if let creator = item.creator, !creator.isEmpty {
+                        Text(creator)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                if isCurrent {
+                    Image(systemName: "speaker.wave.2.fill")
+                        .font(.caption)
+                        .foregroundStyle(.tint)
                 }
             }
-
-            Spacer(minLength: 0)
-
-            if isCurrent {
-                Image(systemName: "speaker.wave.2.fill")
-                    .font(.caption)
-                    .foregroundStyle(.tint)
-                    .accessibilityLabel("Currently playing")
-            }
         }
+        .buttonStyle(.plain)
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background(isCurrent ? Color.accentColor.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7))
-        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Play \(item.title.isEmpty ? "Untitled track" : item.title)")
+        .help("Play \(item.title.isEmpty ? "Untitled track" : item.title)")
     }
 }
 
@@ -113,7 +121,8 @@ private struct QueueRow: View {
             DIDLItem(id: "1", parentId: "Q:0", title: "First Track", classType: "object.item.audioItem.musicTrack", uri: "", albumArtURI: nil, creator: "Artist"),
             DIDLItem(id: "2", parentId: "Q:0", title: "Second Track", classType: "object.item.audioItem.musicTrack", uri: "", albumArtURI: nil, creator: "Artist")
         ],
-        currentPosition: 1
+        currentPosition: 1,
+        onSelect: { _ in }
     )
     .padding()
 }
