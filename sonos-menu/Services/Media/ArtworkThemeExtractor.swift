@@ -229,6 +229,15 @@ struct ArtworkThemeExtractor {
     /// visually tied to the artwork without disappearing into the popover.
     private func normalizedAccent(_ color: SIMD3<Double>) -> SIMD3<Double> {
         var hsv = rgbToHSV(r: color.x, g: color.y, b: color.z)
+
+        // Hue is undefined for grayscale artwork. Adding saturation in that
+        // state turns the default hue (zero) into an unintended red/peach.
+        // Keep neutral covers neutral while still lifting their brightness.
+        if hsv.s < 0.12 {
+            let brightness = max(hsv.v, 0.68)
+            return SIMD3(repeating: brightness)
+        }
+
         hsv.s = max(hsv.s, 0.45)
         hsv.v = max(hsv.v, 0.68)
         return hsvToRGB(h: hsv.h, s: hsv.s, v: hsv.v)
