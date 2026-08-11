@@ -45,9 +45,15 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
     }
     
     var allFavorites: [DIDLItem] = [];
+    var queue: [DIDLItem] = []
+    private var pendingQueuePosition: Int?
 
     var selectedGroupPlayback: Playback {
         selectedGroup?.playback ?? Playback()
+    }
+
+    var displayedQueuePosition: Int? {
+        pendingQueuePosition ?? selectedGroupPlayback.queuePosition
     }
 
     func isRoomInSelectedGroup(_ room: Room) -> Bool {
@@ -90,12 +96,14 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
     func selectHousehold(_ household: Household?) {
         selectedHouseholdID = household?.id
         selectedGroupID = household?.groups.first?.id
+        pendingQueuePosition = nil
         persistSelection()
     }
 
     func selectGroup(_ group: SonosGroup?) {
         selectedGroupID = group?.id
         selectedHouseholdID = group?.householdID
+        pendingQueuePosition = nil
         persistSelection()
     }
 
@@ -111,6 +119,10 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
 
         selectedHouseholdID = resolvedGroup?.householdID
         selectedGroupID = resolvedGroup?.id
+        if let pendingQueuePosition,
+           resolvedGroup?.playback.queuePosition == pendingQueuePosition {
+            self.pendingQueuePosition = nil
+        }
         persistSelection()
     }
 
@@ -128,6 +140,14 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
         allFavorites = await repository.fetchFavorites(for: group)
     }
 
+    func getQueue() async {
+        guard let group = selectedGroup else {
+            queue = []
+            return
+        }
+        queue = await repository.fetchQueue(for: group)
+    }
+
     func togglePlayPause() {
         guard let group = selectedGroup else { return }
         repository.togglePlayPause(for: group)
@@ -136,6 +156,19 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
     func playFavorite(_ favorite: DIDLItem) {
         guard let group = selectedGroup else { return }
         repository.playFavorite(favorite, on: group)
+    }
+
+    func playQueueTrack(at position: Int) {
+        guard let group = selectedGroup else { return }
+        pendingQueuePosition = position
+        repository.playQueueTrack(at: position, for: group)
+    }
+
+    func clearQueue() {
+        guard let group = selectedGroup else { return }
+        queue = []
+        pendingQueuePosition = nil
+        repository.clearQueue(for: group)
     }
 
     func toggleShuffle() {
