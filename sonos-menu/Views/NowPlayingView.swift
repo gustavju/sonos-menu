@@ -7,6 +7,7 @@ import SwiftUI
 
 struct NowPlayingView<BottomContent: View>: View {
     let playback: Playback
+    let accentColor: Color
     @ViewBuilder let bottomContent: () -> BottomContent
 
     /// Matches the cover art size to the combined height of the track info and bottom content.
@@ -68,7 +69,7 @@ struct NowPlayingView<BottomContent: View>: View {
                             .fill(.tertiary)
 
                         Capsule()
-                            .fill(Color.accentColor)
+                            .fill(accentColor)
                             .frame(width: proxy.size.width * progress)
                     }
                 }
@@ -106,7 +107,7 @@ struct NowPlayingView<BottomContent: View>: View {
 
     private var artworkCard: some View {
         artwork
-            .padding(3)
+            .padding(1)
             .background {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(.white.opacity(0.08))
@@ -140,6 +141,7 @@ struct NowPlayingView<BottomContent: View>: View {
             album: "Preview Album",
             transportState: .pausedPlayback
         ),
+        accentColor: ArtworkTheme.default.vibrant,
         bottomContent: { EmptyView() }
     )
     .padding()

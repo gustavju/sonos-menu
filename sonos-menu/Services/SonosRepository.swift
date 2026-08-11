@@ -331,6 +331,25 @@ final class SonosRepository {
         return didlItems
     }
 
+    /// Fetches the active queue from the group's coordinator. `Q:0` is the
+    /// current queue container exposed by Sonos' ContentDirectory service.
+    func fetchQueue(for group: SonosGroup) async -> [DIDLItem] {
+        guard let device = await store.commandDevice(forGroupID: group.id) else { return [] }
+
+        do {
+            return try await controller.browseContentDirectory(
+                on: device,
+                objectID: "Q:0",
+                browseFlag: "BrowseDirectChildren",
+                startingIndex: 0,
+                requestedCount: 100
+            )
+        } catch {
+            snapshot.lastError = error.localizedDescription
+            return []
+        }
+    }
+
     nonisolated private func fetchPlayback(for topology: ZoneGroupTopology) async -> [String: Playback] {
         await withTaskGroup(of: (String, Playback)?.self) { group in
             for topologyGroup in topology.groups {
@@ -522,6 +541,47 @@ final class SonosRepository {
                 groupID: group.id,
                 requestID: requestID
             )
+        }
+    }
+
+    func playQueueTrack(at position: Int, for group: SonosGroup) {
+        guard position > 0 else { return }
+
+        trackChangeRequestID += 1
+        let requestID = trackChangeRequestID
+
+        Task.detached(priority: .userInitiated) { [weak self] in
+            guard let self,
+                  let device = await self.store.commandDevice(forGroupID: group.id) else { return }
+            do {
+                try await self.controller.playQueueTrack(at: position, on: device)
+            } catch {
+                await MainActor.run { [weak self] in
+                    self?.snapshot.lastError = error.localizedDescription
+                }
+                return
+            }
+
+            await self.fetchPlaybackAfterTrackChange(
+                on: device,
+                groupID: group.id,
+                requestID: requestID
+            )
+        }
+    }
+
+    func clearQueue(for group: SonosGroup) {
+        Task.detached(priority: .userInitiated) { [weak self] in
+            guard let self,
+                  let device = await self.store.commandDevice(forGroupID: group.id) else { return }
+            do {
+                try await self.controller.clearQueue(on: device)
+                await self.refresh()
+            } catch {
+                await MainActor.run { [weak self] in
+                    self?.snapshot.lastError = error.localizedDescription
+                }
+            }
         }
     }
 

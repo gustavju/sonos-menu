@@ -9,6 +9,7 @@ struct PlaybackControls: View {
     let isPlaying: Bool
     let shuffle: ShuffleMode
     let `repeat`: RepeatMode
+    let accentColor: Color
     let onPrevious: () -> Void
     let onToggle: () -> Void
     let onNext: () -> Void
@@ -60,8 +61,7 @@ struct PlaybackControls: View {
                 action: onToggleShuffle,
                 label: shuffle == .on ? "Turn shuffle off" : "Turn shuffle on"
             )
-            .scaleEffect(0.8)
-            .offset(x: -24, y: -19)
+            .offset(x: -21, y: -16)
         }
         .overlay(alignment: .topTrailing) {
             modeButton(
@@ -70,8 +70,7 @@ struct PlaybackControls: View {
                 action: onCycleRepeat,
                 label: repeatLabel
             )
-            .scaleEffect(0.8)
-            .offset(x: 24, y: -19)
+            .offset(x: 21, y: -16)
         }
     }
 
@@ -118,10 +117,10 @@ struct PlaybackControls: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
-                .frame(width: 24, height: 24)
-                .background(isActive ? Color.accentColor.opacity(0.14) : Color.clear, in: Circle())
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(isActive ? accentColor : .secondary.opacity(0.7))
+                .frame(width: 20, height: 20)
+                .background(isActive ? accentColor.opacity(0.10) : .clear, in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -143,6 +142,7 @@ private struct TransportButtonStyle: ButtonStyle {
         isPlaying: false,
         shuffle: .off,
         repeat: .off,
+        accentColor: ArtworkTheme.default.vibrant,
         onPrevious: {},
         onToggle: {},
         onNext: {},

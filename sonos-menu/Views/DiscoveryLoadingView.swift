@@ -10,6 +10,7 @@ import SwiftUI
 struct DiscoveryLoadingView: View {
 
     let status: String
+    let accentColor: Color
 
     @State private var breathe = false
 
@@ -19,7 +20,7 @@ struct DiscoveryLoadingView: View {
 
             ZStack {
 
-                PulseRings()
+                PulseRings(accentColor: accentColor)
 
                 Circle()
                     .fill(.ultraThinMaterial)
@@ -50,6 +51,7 @@ struct DiscoveryLoadingView: View {
 
             ProgressView()
                 .controlSize(.small)
+                .tint(accentColor)
                 .frame(width: 180)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -61,6 +63,7 @@ struct DiscoveryLoadingView: View {
 }
 
 private struct PulseRings: View {
+    let accentColor: Color
 
     var body: some View {
 
@@ -70,9 +73,9 @@ private struct PulseRings: View {
 
             ZStack {
 
-                PulseRing(progress: repeatingProgress(time: t + 0.0))
-                PulseRing(progress: repeatingProgress(time: t + 0.7))
-                PulseRing(progress: repeatingProgress(time: t + 1.4))
+                PulseRing(progress: repeatingProgress(time: t + 0.0), accentColor: accentColor)
+                PulseRing(progress: repeatingProgress(time: t + 0.7), accentColor: accentColor)
+                PulseRing(progress: repeatingProgress(time: t + 1.4), accentColor: accentColor)
             }
         }
     }
@@ -86,12 +89,13 @@ private struct PulseRings: View {
 private struct PulseRing: View {
 
     let progress: Double
+    let accentColor: Color
 
     var body: some View {
 
         Circle()
             .stroke(
-                Color.accentColor.opacity(1 - progress),
+                accentColor.opacity(1 - progress),
                 lineWidth: 2
             )
             .frame(width: 74, height: 74)
