@@ -107,7 +107,7 @@ struct NowPlayingView<BottomContent: View>: View {
 
     private var artworkCard: some View {
         artwork
-            .padding(3)
+            .padding(1)
             .background {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(.white.opacity(0.08))

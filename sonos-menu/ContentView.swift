@@ -48,6 +48,7 @@ struct ContentView: View {
     private var content: some View {
         
         ZStack {
+            AmbientBackgroundView(theme: artworkTheme)
 
             if viewModel.allHouseholdRooms.isEmpty {
                 DiscoveryLoadingView(
@@ -73,38 +74,11 @@ struct ContentView: View {
                 }
                 .padding()
                 .frame(width: 320)
-                .background(background)
                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
             
         }
         .animation(.easeInOut(duration: 0.35), value: viewModel.allHouseholdRooms.isEmpty)
-    }
-    
-    @ViewBuilder
-    private var background: some View {
-        ZStack {
-            LinearGradient(
-                colors: [
-                    artworkTheme.secondaryBackground,
-                    artworkTheme.background
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            RadialGradient(
-                colors: [
-                    artworkTheme.vibrant.opacity(0.28),
-                    .clear
-                ],
-                center: .topLeading,
-                startRadius: 0,
-                endRadius: 220
-            )
-
-            Color.black.opacity(0.12)
-        }
     }
     
     @MainActor

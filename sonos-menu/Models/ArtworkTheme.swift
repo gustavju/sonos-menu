@@ -13,8 +13,8 @@ struct ArtworkTheme: Sendable {
 
     static let `default` = ArtworkTheme(
         vibrant: .white,
-        background: .black,
-        secondaryBackground: Color(.sRGB, white: 0.15, opacity: 1),
+        background: Color(.sRGB, white: 0.06, opacity: 1),
+        secondaryBackground: Color(.sRGB, white: 0.13, opacity: 1),
         foreground: .white
     )
 }
