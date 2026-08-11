@@ -1,0 +1,119 @@
+//
+//  QueueList.swift
+//  sonos-menu
+//
+
+import SwiftUI
+
+struct QueueList: View {
+    let items: [DIDLItem]
+    let currentPosition: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Queue")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if !items.isEmpty {
+                    Text("\(items.count) tracks")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+
+            if items.isEmpty {
+                ContentUnavailableView {
+                    Label("Queue is empty", systemImage: "text.line.first.and.arrowtriangle.forward")
+                } description: {
+                    Text("There are no tracks in this group's queue.")
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 190)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                                QueueRow(
+                                    index: index + 1,
+                                    item: item,
+                                    isCurrent: currentPosition == index + 1
+                                )
+                                .id(item.id)
+                            }
+                        }
+                    }
+                    .frame(height: 190)
+                    .onAppear {
+                        scrollToCurrentTrack(using: proxy)
+                    }
+                    .onChange(of: currentPosition) { _ in
+                        scrollToCurrentTrack(using: proxy)
+                    }
+                    .onChange(of: items) { _ in
+                        scrollToCurrentTrack(using: proxy)
+                    }
+                }
+            }
+        }
+    }
+
+    private func scrollToCurrentTrack(using proxy: ScrollViewProxy) {
+        guard let currentPosition,
+              items.indices.contains(currentPosition - 1) else { return }
+        proxy.scrollTo(items[currentPosition - 1].id, anchor: .center)
+    }
+}
+
+private struct QueueRow: View {
+    let index: Int
+    let item: DIDLItem
+    let isCurrent: Bool
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Text("\(index)")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(isCurrent ? .primary : .secondary)
+                .frame(width: 20, alignment: .trailing)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title.isEmpty ? "Untitled track" : item.title)
+                    .font(.subheadline.weight(isCurrent ? .semibold : .regular))
+                    .lineLimit(1)
+                if let creator = item.creator, !creator.isEmpty {
+                    Text(creator)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            if isCurrent {
+                Image(systemName: "speaker.wave.2.fill")
+                    .font(.caption)
+                    .foregroundStyle(.tint)
+                    .accessibilityLabel("Currently playing")
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(isCurrent ? Color.accentColor.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#Preview {
+    QueueList(
+        items: [
+            DIDLItem(id: "1", parentId: "Q:0", title: "First Track", classType: "object.item.audioItem.musicTrack", uri: "", albumArtURI: nil, creator: "Artist"),
+            DIDLItem(id: "2", parentId: "Q:0", title: "Second Track", classType: "object.item.audioItem.musicTrack", uri: "", albumArtURI: nil, creator: "Artist")
+        ],
+        currentPosition: 1
+    )
+    .padding()
+}

@@ -45,6 +45,7 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
     }
     
     var allFavorites: [DIDLItem] = [];
+    var queue: [DIDLItem] = []
 
     var selectedGroupPlayback: Playback {
         selectedGroup?.playback ?? Playback()
@@ -126,6 +127,14 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
     func getFavorites() async {
         guard let group = selectedGroup else { return }
         allFavorites = await repository.fetchFavorites(for: group)
+    }
+
+    func getQueue() async {
+        guard let group = selectedGroup else {
+            queue = []
+            return
+        }
+        queue = await repository.fetchQueue(for: group)
     }
 
     func togglePlayPause() {

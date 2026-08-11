@@ -36,6 +36,10 @@ struct ContentView: View {
             .task(id: viewModel.selectedGroupID) {
                 await viewModel.getFavorites()
             }
+            .task(id: "\(selectedSection.rawValue)-\(viewModel.selectedGroupID ?? "")") {
+                guard selectedSection == .queue else { return }
+                await viewModel.getQueue()
+            }
             .onAppear(perform: viewModel.onMenuAppear)
             .onDisappear(perform: viewModel.onMenuDisappear)
     }
@@ -204,7 +208,10 @@ struct ContentView: View {
                 groupListSection
                 roomListSection
             case .queue:
-                queuePlaceholder
+                QueueList(
+                    items: viewModel.queue,
+                    currentPosition: viewModel.selectedGroupPlayback.queuePosition
+                )
             case .browse:
                 FavoritesList(
                     favorites: viewModel.allFavorites,
@@ -251,16 +258,6 @@ struct ContentView: View {
         )
     }
 
-    private var queuePlaceholder: some View {
-        ContentUnavailableView {
-            Label("Queue", systemImage: "text.line.first.and.arrowtriangle.forward")
-        } description: {
-            Text("Queue management will appear here.")
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 120)
-    }
-    
     @ViewBuilder
     private var footerStatus: some View {
         ZStack {

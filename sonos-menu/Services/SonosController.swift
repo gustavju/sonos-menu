@@ -645,6 +645,8 @@ actor SonosController: SonosControlling {
         
         let relTime = (try? root.nodes(forXPath: "//RelTime"))?.first?.stringValue ?? "00:00:00"
         let trackDuration = (try? root.nodes(forXPath: "//TrackDuration"))?.first?.stringValue ?? "00:00:00"
+        let queuePosition = (try? root.nodes(forXPath: "//Track"))?.first?.stringValue.flatMap(Int.init)
+        let queueLength = (try? root.nodes(forXPath: "//NrTracks"))?.first?.stringValue.flatMap(Int.init)
 
         let track = (try? root.nodes(forXPath: "//TrackMetaData"))?.first?.stringValue ?? ""
 
@@ -697,6 +699,8 @@ actor SonosController: SonosControlling {
             transportState: transportState,
             relTime: relTime,
             duration: trackDuration,
+            queuePosition: queuePosition,
+            queueLength: queueLength,
             fetchedAt: Date()
         )
     }

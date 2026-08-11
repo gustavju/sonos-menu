@@ -331,6 +331,25 @@ final class SonosRepository {
         return didlItems
     }
 
+    /// Fetches the active queue from the group's coordinator. `Q:0` is the
+    /// current queue container exposed by Sonos' ContentDirectory service.
+    func fetchQueue(for group: SonosGroup) async -> [DIDLItem] {
+        guard let device = await store.commandDevice(forGroupID: group.id) else { return [] }
+
+        do {
+            return try await controller.browseContentDirectory(
+                on: device,
+                objectID: "Q:0",
+                browseFlag: "BrowseDirectChildren",
+                startingIndex: 0,
+                requestedCount: 100
+            )
+        } catch {
+            snapshot.lastError = error.localizedDescription
+            return []
+        }
+    }
+
     nonisolated private func fetchPlayback(for topology: ZoneGroupTopology) async -> [String: Playback] {
         await withTaskGroup(of: (String, Playback)?.self) { group in
             for topologyGroup in topology.groups {
