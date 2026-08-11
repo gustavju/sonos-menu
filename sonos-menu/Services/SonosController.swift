@@ -88,9 +88,7 @@ actor SonosController: SonosControlling {
         )
 
         let data = try await post(body: body, to: device, service: .zoneGroupTopology)
-        if let text = String(data: data, encoding: .utf8) {
-            print("ZoneGroupState XML:\n\(text)")
-        }
+        print("Topology response received from \(device.host)")
         return parseZoneGroupState(data)
     }
 
@@ -250,10 +248,6 @@ actor SonosController: SonosControlling {
             to: device,
             service: .avTransport
         )
-        if let text = String(data: positionData, encoding: .utf8) {
-            print("GetPositionInfo XML:\n\(text)")
-        }
-
         var info = parsePositionInfo(positionData, device: device)
 
         let transportData = try? await post(
@@ -266,7 +260,6 @@ actor SonosController: SonosControlling {
            let state = (try? xml.nodes(forXPath: "//CurrentTransportState"))?.first?.stringValue,
            let parsed = Playback.TransportState(rawValue: state) {
             info.transportState = parsed
-            print("TransportState: \(state)")
         }
 
         let settingsData = try? await post(
@@ -305,17 +298,9 @@ actor SonosController: SonosControlling {
             service: .contentDirectory
         )
         
-        if let text = String(data: browseData, encoding: .utf8) {
-            print("Browsdata XML:\n\(text)")
-        }
-        
         let response: BrowseResult = parseBrowseResponse(browseData)
-        
-        
-        
         let items = parseDIDLItems(response.resultXML, device: device)
-        
-        
+        print("Browse \(objectID): \(items.count) item(s), \(response.totalMatches) total")
         return items
     }
 
@@ -489,15 +474,20 @@ actor SonosController: SonosControlling {
         guard let http = response as? HTTPURLResponse else {
             throw SonosError.badResponse
         }
-        let responseText = String(data: data, encoding: .utf8) ?? ""
         guard (200..<300).contains(http.statusCode) else {
-            print("SOAP fault/HTTP error from \(device.host): status=\(http.statusCode) body=\(responseText)")
-            if !responseText.isEmpty {
-                throw SonosError.soapFault(detail: responseText)
-            }
-            throw SonosError.httpStatus(code: http.statusCode)
+            let detail = soapFaultSummary(from: data) ?? "HTTP \(http.statusCode)"
+            print("SOAP fault: \(service.controlPath)#\(action) on \(device.host): \(detail)")
+            throw SonosError.soapFault(detail: detail)
         }
         return data
+    }
+
+    private func soapFaultSummary(from data: Data) -> String? {
+        guard let xml = try? XMLDocument(data: data, options: []) else { return nil }
+        let paths = ["//*[local-name()='errorDescription']", "//*[local-name()='faultstring']"]
+        return paths.lazy
+            .compactMap { path in (try? xml.nodes(forXPath: path))?.first?.stringValue }
+            .first { !$0.isEmpty }
     }
 
     private func extractAction(from envelope: String) -> String {
@@ -670,7 +660,7 @@ actor SonosController: SonosControlling {
             } ?? []
 
             let name = group.attribute(forName: "Name")?.stringValue ?? ""
-            print("Parsed group: id=\(groupID) coordinator=\(coordinatorID) members=\(memberIDs.joined(separator: ", "))")
+            print("Topology group '\(name)': \(memberIDs.count) member(s)")
             return TopologyGroup(
                 id: groupID,
                 coordinatorID: coordinatorID,
@@ -733,7 +723,10 @@ actor SonosController: SonosControlling {
             .stringValue
             .flatMap { Playback.TransportState(rawValue: $0) } ?? .unknown
 
-        print("parsePositionInfo: title='\(title)' artist='\(artist)' album='\(album)' artURL='\(artURL?.absoluteString ?? "")' state='\(transportState)' relTime='\(relTime)' trackDuration='\(trackDuration)'")
+        let queueSummary = [queuePosition, queueLength]
+            .compactMap { $0.map(String.init) }
+            .joined(separator: "/")
+        print("Now playing: '\(title)' by '\(artist)' state=\(transportState.rawValue) queue=\(queueSummary)")
         
         return Playback(
             title: title,

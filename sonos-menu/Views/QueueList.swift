@@ -15,35 +15,41 @@ struct QueueList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Queue")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
                 if !items.isEmpty {
                     if isShowingClearConfirmation {
                         Text("Clear all tracks?")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
+                        Spacer()
                         Button("Cancel") {
                             isShowingClearConfirmation = false
                         }
                         .buttonStyle(.borderless)
                         .controlSize(.small)
-                        Button("Clear", role: .destructive) {
+                        Button(role: .destructive) {
                             isShowingClearConfirmation = false
                             onClear()
+                        } label: {
+                            Image(systemName: "trash")
                         }
                         .buttonStyle(.borderless)
                         .controlSize(.small)
+                        .accessibilityLabel("Clear queue")
+                        .help("Clear queue")
                     } else {
                         Text("\(items.count) tracks")
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
-                        Button("Clear") {
+                        Spacer()
+                        Button {
                             isShowingClearConfirmation = true
+                        } label: {
+                            Image(systemName: "trash")
                         }
                         .buttonStyle(.borderless)
                         .controlSize(.small)
+                        .accessibilityLabel("Clear queue")
+                        .help("Clear queue")
                     }
                 }
             }
@@ -123,11 +129,14 @@ private struct QueueRow: View {
                         .foregroundStyle(.tint)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background(isCurrent ? Color.accentColor.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityLabel("Play \(item.title.isEmpty ? "Untitled track" : item.title)")
         .help("Play \(item.title.isEmpty ? "Untitled track" : item.title)")
     }
