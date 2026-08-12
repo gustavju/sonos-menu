@@ -188,7 +188,10 @@ actor SonosController: SonosControlling {
     /// `SetAVTransportURI` with UPnP error 714. They must be added to the
     /// coordinator's queue instead.
     func playFavorite(_ favorite: DIDLItem, on device: Device) async throws {
-        let metadata = favorite.resourceMetadata ?? favoriteMetadata(for: favorite)
+        let originalMetadata = favorite.resourceMetadata ?? favoriteMetadata(for: favorite)
+        let playback = playableFavorite(favorite, metadata: originalMetadata)
+        let uri = playback.uri
+        let metadata = playback.metadata
 
         // Favorites represent queueable containers (albums, playlists, etc.).
         // Starting one is a replace operation, not an append operation.
@@ -200,7 +203,7 @@ actor SonosController: SonosControlling {
                 action: "AddURIToQueue",
                 args: [
                     "InstanceID": "0",
-                    "EnqueuedURI": favorite.uri,
+                    "EnqueuedURI": uri,
                     "EnqueuedURIMetaData": metadata,
                     "DesiredFirstTrackNumberEnqueued": "0",
                     "EnqueueAsNext": "0"
@@ -529,6 +532,33 @@ actor SonosController: SonosControlling {
         """
     }
 
+    /// A Spotify artist is a browse-only container. Sonos plays it as the
+    /// service's “top hits” container, which is queueable. Its favorite
+    /// metadata contains the service/account-specific ID needed to form that
+    /// playback URI.
+    private func playableFavorite(_ favorite: DIDLItem, metadata: String) -> (uri: String, metadata: String) {
+        guard let data = metadata.data(using: .utf8),
+              let xml = try? XMLDocument(data: data, options: []),
+              let item = (try? xml.nodes(forXPath: "//*[local-name()='item']"))?.first as? XMLElement,
+              let id = item.attribute(forName: "id")?.stringValue,
+              let itemClass = (try? item.nodes(forXPath: "./*[local-name()='class']"))?.first?.stringValue,
+              itemClass == "object.container.person.musicArtist",
+              let artistMarker = id.range(of: "spotify%3Aartist%3A"),
+              id.distance(from: id.startIndex, to: artistMarker.lowerBound) == 8 else {
+            return (favorite.uri, metadata)
+        }
+
+        let prefix = String(id[..<artistMarker.lowerBound])
+        let artistID = String(id[artistMarker.upperBound...])
+        let topTracksID = "\(prefix)tophits%3Aspotify%3Aartist%3A\(artistID)"
+        let topTracksMetadata = metadata
+            .replacingOccurrences(of: "id=\"\(id)\"", with: "id=\"\(topTracksID)\"")
+            .replacingOccurrences(of: "parentID=\"\(id)\"", with: "parentID=\"\(topTracksID)\"")
+            .replacingOccurrences(of: "object.container.person.musicArtist", with: "object.container.playlistContainer")
+
+        return ("x-rincon-cpcontainer:\(topTracksID)", topTracksMetadata)
+    }
+
     private func sonosPlayMode(shuffle: ShuffleMode, repeat repeatMode: RepeatMode) -> String {
         switch (shuffle, repeatMode) {
         case (.off, .off): return "NORMAL"
@@ -599,9 +629,10 @@ actor SonosController: SonosControlling {
             let title = (try? item.nodes(forXPath: "./*[local-name()='title']"))?.first?.stringValue ?? ""
             let classType = (try? item.nodes(forXPath: "./*[local-name()='class']"))?.first?.stringValue ?? ""
             let resource = (try? item.nodes(forXPath: "./*[local-name()='res']"))?.first as? XMLElement
-            let uri = resource?.stringValue ?? ""
-            let resourceProtocolInfo = resource?.attribute(forName: "protocolInfo")?.stringValue
             let resourceMetadata = (try? item.nodes(forXPath: "./*[local-name()='resMD']"))?.first?.stringValue
+            let resourceURI = resource?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let uri = resourceURI.isEmpty ? (containerURI(from: resourceMetadata) ?? "") : resourceURI
+            let resourceProtocolInfo = resource?.attribute(forName: "protocolInfo")?.stringValue
             if let albumArtURI = (try? item.nodes(forXPath: "./*[local-name()='albumArtURI']"))?.first?.stringValue {
                 artURL = URL(string: albumArtURI)
             }
@@ -620,6 +651,21 @@ actor SonosController: SonosControlling {
                 creator: creator
             )
         }
+    }
+
+    /// Favorites for some music-service containers do not contain a `res` URI.
+    /// Their `r:resMD` does, however, identify the original service item; Sonos
+    /// expects that ID as an `x-rincon-cpcontainer` URI when adding it to a queue.
+    private func containerURI(from resourceMetadata: String?) -> String? {
+        guard let resourceMetadata,
+              let data = resourceMetadata.data(using: .utf8),
+              let xml = try? XMLDocument(data: data, options: []),
+              let item = (try? xml.nodes(forXPath: "//*[local-name()='item']"))?.first as? XMLElement,
+              let id = item.attribute(forName: "id")?.stringValue,
+              !id.isEmpty else {
+            return nil
+        }
+        return "x-rincon-cpcontainer:\(id)"
     }
 
     
