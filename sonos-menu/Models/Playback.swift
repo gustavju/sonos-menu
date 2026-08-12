@@ -51,6 +51,9 @@ struct Playback: Codable, Hashable, Sendable {
     /// Future: surface the group's queue and support queue navigation.
     var queuePosition: Int?
     var queueLength: Int?
+    /// `nil` when the speaker did not return media-info, otherwise whether its
+    /// active transport URI is the Sonos queue.
+    var isQueueSource: Bool?
 
     var shuffle: ShuffleMode
     var `repeat`: RepeatMode
@@ -65,6 +68,7 @@ struct Playback: Codable, Hashable, Sendable {
         duration: String = "",
         queuePosition: Int? = nil,
         queueLength: Int? = nil,
+        isQueueSource: Bool? = nil,
         shuffle: ShuffleMode = .off,
         repeat: RepeatMode = .off,
         fetchedAt: Date? = nil
@@ -78,6 +82,7 @@ struct Playback: Codable, Hashable, Sendable {
         self.duration = TimeInterval.fromSonosTimeString(duration)
         self.queuePosition = queuePosition
         self.queueLength = queueLength
+        self.isQueueSource = isQueueSource
         self.shuffle = shuffle
         self.repeat = `repeat`
         self.fetchedAt = fetchedAt

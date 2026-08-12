@@ -253,6 +253,17 @@ actor SonosController: SonosControlling {
         )
         var info = parsePositionInfo(positionData, device: device)
 
+        let mediaInfoData = try? await post(
+            body: soapEnvelope(service: .avTransport, action: "GetMediaInfo", args: ["InstanceID": "0"]),
+            to: device,
+            service: .avTransport
+        )
+        if let data = mediaInfoData,
+           let xml = try? XMLDocument(data: data, options: []),
+           let currentURI = (try? xml.nodes(forXPath: "//CurrentURI"))?.first?.stringValue {
+            info.isQueueSource = currentURI.lowercased().hasPrefix("x-rincon-queue:")
+        }
+
         let transportData = try? await post(
             body: soapEnvelope(service: .avTransport, action: "GetTransportInfo", args: ["InstanceID": "0"]),
             to: device,

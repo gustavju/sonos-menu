@@ -119,6 +119,10 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
 
         selectedHouseholdID = resolvedGroup?.householdID
         selectedGroupID = resolvedGroup?.id
+        if resolvedGroup?.playback.isQueueSource == false {
+            queue = []
+            pendingQueuePosition = nil
+        }
         if let pendingQueuePosition,
            resolvedGroup?.playback.queuePosition == pendingQueuePosition {
             self.pendingQueuePosition = nil
@@ -142,6 +146,10 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
 
     func getQueue() async {
         guard let group = selectedGroup else {
+            queue = []
+            return
+        }
+        guard group.playback.isQueueSource != false else {
             queue = []
             return
         }
