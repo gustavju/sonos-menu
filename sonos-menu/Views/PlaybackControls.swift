@@ -31,6 +31,8 @@ struct PlaybackControls: View {
                     .symbolEffect(.bounce, value: previousPressID)
             }
             .buttonStyle(TransportButtonStyle())
+            .keyboardShortcut(.leftArrow, modifiers: .command)
+            .help("Previous track (⌘←)")
 
             playButton
 
@@ -41,6 +43,8 @@ struct PlaybackControls: View {
                     .symbolEffect(.bounce, value: nextPressID)
             }
             .buttonStyle(TransportButtonStyle())
+            .keyboardShortcut(.rightArrow, modifiers: .command)
+            .help("Next track (⌘→)")
         }
     }
 
@@ -54,6 +58,8 @@ struct PlaybackControls: View {
                 .animation(.easeInOut(duration: 0.2), value: isPlaying)
         }
         .buttonStyle(TransportButtonStyle())
+        .keyboardShortcut(.space, modifiers: [])
+        .help(isPlaying ? "Pause (Space)" : "Play (Space)")
         .overlay(alignment: .topLeading) {
             modeButton(
                 symbol: "shuffle",

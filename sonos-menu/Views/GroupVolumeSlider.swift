@@ -40,6 +40,7 @@ struct GroupVolumeSlider: View {
         .onChange(of: volume) { _, newVolume in
             localVolume = Double(newVolume)
         }
+        .help("Group volume (⌘↑/⌘↓)")
     }
 }
 

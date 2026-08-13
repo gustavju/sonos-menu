@@ -210,6 +210,14 @@ final class SonosMenuViewModel: SonosRepositoryDelegate {
         repository.setGroupVolume(Int(volume), for: group)
     }
 
+    func adjustSelectedGroupVolume(by amount: Int) {
+        guard let group = selectedGroup else { return }
+
+        let adjustedVolume = min(max(group.volume + amount, 0), 100)
+        guard adjustedVolume != group.volume else { return }
+        repository.setGroupVolume(adjustedVolume, for: group)
+    }
+
     func setVolume(_ volume: Double, for room: Room) {
         var updatedRoom = room
         updatedRoom.volume = Int(volume)

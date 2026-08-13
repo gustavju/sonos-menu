@@ -40,6 +40,7 @@ struct ContentView: View {
                 guard selectedSection == .queue else { return }
                 await viewModel.getQueue()
             }
+            .overlay { volumeShortcutButtons }
             .onAppear(perform: viewModel.onMenuAppear)
             .onDisappear(perform: viewModel.onMenuDisappear)
     }
@@ -81,6 +82,24 @@ struct ContentView: View {
         .animation(.easeInOut(duration: 0.35), value: viewModel.allHouseholdRooms.isEmpty)
     }
     
+    private var volumeShortcutButtons: some View {
+        HStack(spacing: 0) {
+            Button("Increase group volume") {
+                viewModel.adjustSelectedGroupVolume(by: 5)
+            }
+            .keyboardShortcut(.upArrow, modifiers: .command)
+
+            Button("Decrease group volume") {
+                viewModel.adjustSelectedGroupVolume(by: -5)
+            }
+            .keyboardShortcut(.downArrow, modifiers: .command)
+        }
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     @MainActor
     private func loadArtworkTheme() async {
         
